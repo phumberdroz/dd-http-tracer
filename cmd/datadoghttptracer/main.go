@@ -1,8 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -307,96 +307,6 @@ func printSpanBars(spans []*mocktracer.Span) {
 	}
 }
 
-func printChromeTrace(spans []*mocktracer.Span) {
-	if len(spans) == 0 {
-		return
-	}
-
-	type chromeEvent struct {
-		Name          string                 `json:"name"`
-		Cat           string                 `json:"cat"`
-		Phase         string                 `json:"ph"`
-		TimestampUSec int64                  `json:"ts"`
-		DurationUSec  int64                  `json:"dur,omitempty"`
-		ProcessID     int                    `json:"pid"`
-		ThreadID      string                 `json:"tid"`
-		Args          map[string]interface{} `json:"args"`
-	}
-
-	type chromeDocument struct {
-		TraceEvents []chromeEvent `json:"traceEvents"`
-	}
-
-	sort.Slice(spans, func(i, j int) bool {
-		return spans[i].StartTime().Before(spans[j].StartTime())
-	})
-
-	events := make([]chromeEvent, 0, len(spans))
-	seenThreads := make(map[uint64]bool)
-	for _, s := range spans {
-		if !seenThreads[s.TraceID()] {
-			events = append(events, chromeEvent{
-				Name:         "thread_name",
-				Cat:          "metadata",
-				Phase:        "M",
-				ProcessID:    1,
-				ThreadID:     fmt.Sprintf("trace-%d", s.TraceID()),
-				Args:         map[string]interface{}{"name": fmt.Sprintf("trace-%d", s.TraceID())},
-			})
-			seenThreads[s.TraceID()] = true
-		}
-
-		durationUSec := s.Duration().Nanoseconds() / 1000
-		if durationUSec <= 0 {
-			durationUSec = 1
-		}
-
-		args := map[string]interface{}{
-			"operation": s.OperationName(),
-			"span_id":   s.SpanID(),
-			"parent_id": s.ParentID(),
-			"trace_id":  s.TraceID(),
-			"service":   s.Tag(ext.ServiceName),
-			"resource":  s.Tag(ext.ResourceName),
-			"tags":      s.Tags(),
-		}
-		if code := s.Tag(ext.HTTPCode); code != nil {
-			args["http.status_code"] = code
-		}
-
-		events = append(events, chromeEvent{
-			Name:          s.OperationName(),
-			Cat:           "datadog.span",
-			Phase:         "X",
-			TimestampUSec: s.StartTime().UnixNano() / int64(time.Microsecond),
-			DurationUSec:  durationUSec,
-			ProcessID:     1,
-			ThreadID:      fmt.Sprintf("trace-%d", s.TraceID()),
-			Args:          args,
-		})
-	}
-
-	payload, err := json.MarshalIndent(chromeDocument{TraceEvents: events}, "", "  ")
-	if err != nil {
-		log.Printf("failed to build Chrome trace payload: %v", err)
-		return
-	}
-
-	tmp, err := os.CreateTemp("", "datadog-chrome-trace-*.json")
-	if err != nil {
-		log.Printf("failed to create temporary trace file: %v", err)
-		return
-	}
-	defer tmp.Close()
-
-	if _, err := tmp.Write(payload); err != nil {
-		log.Printf("failed to write trace file: %v", err)
-		return
-	}
-	fmt.Printf("Chrome trace written to: %s\n", tmp.Name())
-	fmt.Println("Open chrome://tracing in Chrome and click 'Load', then choose this file.")
-}
-
 func padLabel(label string, max int) string {
 	if max <= 0 {
 		return ""
@@ -469,8 +379,6 @@ func dumpSpans(spans []*mocktracer.Span, mode string) {
 		printSpanTree(spans)
 	case "bars":
 		printSpanBars(spans)
-	case "chrome":
-		printChromeTrace(spans)
 	case "json":
 		fallthrough
 	default:
@@ -482,7 +390,7 @@ func main() {
 	real := flag.Bool("real", false, "Use a running Datadog agent + reporter instead of mock tracer")
 	url := flag.String("url", "https://api.ipify.org?format=json", "URL to call")
 	service := flag.String("service", "whatsmyip-demo", "Datadog service name")
-	viz := flag.String("viz", "json", "Output mode for mock spans: json, tree, bars, chrome")
+	viz := flag.String("viz", "json", "Output mode for mock spans: json, tree, bars")
 	flag.Parse()
 
 	if *real {

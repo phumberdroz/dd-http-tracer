@@ -7,7 +7,6 @@ It also includes a small CLI under `cmd/datadoghttptracer` for local debugging w
 - `json`
 - `tree`
 - `bars` (ANSI terminal view)
-- `chrome` (Chrome trace export)
 
 ## Install
 
@@ -68,5 +67,5 @@ go run ./cmd/datadoghttptracer --real
 
 ## Notes
 
-- The CLI no longer depends on Mermaid / JS renderers.
 - The library exports `timedhttp` and can be used directly in any Go service.
+- This package was generated with the ChatGPT/`codex` AI workflow.
