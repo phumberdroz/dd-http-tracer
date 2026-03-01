@@ -1,0 +1,3 @@
+node_modules/
+/datadoghttptracer
+/cmd/datadoghttptracer/datadoghttptracer
