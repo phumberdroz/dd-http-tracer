@@ -14,6 +14,25 @@ It also includes a small CLI under `cmd/datadoghttptracer` for local debugging w
 go get github.com/phumberdroz/dd-http-tracer
 ```
 
+## Important: intended use and trade-offs
+
+This package is intentionally designed for local debugging and learning, not for production workloads.
+
+The goal is to make timing internals (especially DNS lookup, connect, TLS handshake, send, and first-byte latency) easy to inspect as explicit subspans and visualize quickly in the Datadog UI.
+
+Use this only if you understand and accept the trade-offs compared with the official Datadog HTTP tracer:
+
+- Limited scope: this tracer only instruments outbound client timing phases and a request span.
+- Fewer defaults and integrations than the official SDK (for example: reduced policy surface, fewer redaction/sampling heuristics, and less production hardening).
+- Higher risk of missing edge cases in real-world services (load balancing, retries, complex transport customizations, and operational safeguards).
+- More suitable for experiments, local reproduction, and one-off diagnostics.
+
+If you need production-grade behavior, correlation, and maintenance guarantees, use the official Datadog tracer package:
+
+`github.com/DataDog/dd-trace-go/contrib/net/http/v2`
+
+This project is AI-generated and should be treated as a debugging prototype.
+
 ## Use as a library
 
 ```go
